@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <title>Scentnesia • User Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <h1>Scentnesia</h1>
+
+      <div class="nav-btn active" onclick="showSection('udash',this)">Dashboard</div>
+      <div class="nav-btn" onclick="showSection('uapikey',this)">Generate API Key</div>
+      <div class="nav-btn" onclick="showSection('ucatalog',this)">Catalog Parfum</div>
+
+      <div class="nav-btn logout-btn" onclick="logout()">Logout</div>
+    </aside>
+
+    <main class="content">
+
+      <section id="udash" class="card card-wide">
+
+        <h2>Welcome, <span id="uname"></span></h2>
+
+        <p class="dash-sub">
+          Selamat datang di <b>Scentnesia</b> — platform katalog parfum lokal Indonesia.
+        </p>
+
+        <div class="dash-desc-vertical">
+
+          <h3>🌿 Tentang Scentnesia</h3>
+          <p>
+            Scentnesia merupakan platform digital yang membantu pengguna menemukan dan
+            menjelajahi berbagai merek parfum lokal Indonesia beserta koleksi parfumnya
+            secara terstruktur, visual, dan mudah diakses.
+          </p>
+
+          <h3>🧴 Fitur Utama</h3>
+          <ul>
+            <li>Menjelajahi brand parfum lokal</li>
+            <li>Melihat katalog parfum setiap brand</li>
+            <li>Informasi aroma dan harga parfum</li>
+            <li>Generate API Key pribadi</li>
+          </ul>
+
+          <h3>🚀 Tujuan Sistem</h3>
+          <p>
+            Mendukung pertumbuhan industri parfum lokal dengan menyediakan sistem katalog
+            digital modern yang mempertemukan brand dan konsumen secara efisien.
+          </p>
+        </div>
+
+      </section>
+
+      <section id="uapikey" class="card card-wide hidden">
+        <h2>Generate API Key</h2>
+
+        <div class="api-key-row">
+          <div id="apiKeyBox">Belum ada</div>
+          <button class="btn-copy" onclick="copyKey()">📋</button>
+        </div>
+
+        <button class="btn-primary small" onclick="generateKey()">Generate</button>
+      </section>
+
+      <section id="ucatalog" class="hidden">
+        <h2>Catalog Parfum</h2>
+
+        <div class="brand-grid" id="brandGrid"></div>
+
+        <div id="parfumPanel" class="parfum-panel hidden">
+          <h3 id="selectedBrand"></h3>
+          <div class="parfum-grid" id="parfumGrid"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ================= MODAL API KEY CATALOG ================= -->
+  <div id="catalogKeyModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>🔐 Autentikasi Catalog</h3>
+      <p style="margin-bottom:16px;color:#93c5fd;">Masukkan API Key Anda untuk mengakses catalog parfum</p>
+      <input id="catalogApiKey" placeholder="API Key" type="password">
+      <div id="catalogKeyError" style="color:#ef4444;margin-top:8px;font-size:14px;display:none;"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeCatalogKeyModal()">Batal</button>
+        <button class="btn-primary" onclick="verifyCatalogKey()">Verifikasi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const userId = localStorage.getItem("userId");
+    const name = localStorage.getItem("name");
+    document.getElementById("uname").innerText = name;
+
+    const brandGrid = document.getElementById("brandGrid");
+    const parfumPanel = document.getElementById("parfumPanel");
+    const selectedBrand = document.getElementById("selectedBrand");
+    const parfumGrid = document.getElementById("parfumGrid");
+
+    /* ===== LOGO BRAND (PASTIKAN ADA DI /public/images) ===== */
+    const brandLogos = {
+      "HMNS": "images/hmns.png",
+      "Saff & Co": "images/saffco.png",
+      "Alchemist": "images/alchemist.png",
+      "Mykonos": "images/mykonos.png",
+      "Amthra": "images/amthra.png",
+      "Layr": "images/layr.png",
+      "Project 1945": "images/project.png",
+      "Saka Perfumary": "images/saka.png",
+      "Velixir Parfums": "images/velixir.png"
+    };
+
+    function showSection(id, btn) {
+      document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (id === 'ucatalog') {
+        checkCatalogAccess(); // Cek API key dulu
+      } else {
+        document.getElementById(id).classList.remove('hidden');
+      }
+    }
+
+    /* ===== CATALOG ACCESS CONTROL ===== */
+    function checkCatalogAccess() {
+      const savedApiKey = localStorage.getItem('userCatalogApiKey');
+
+      if (savedApiKey) {
+        // Sudah pernah input API key, langsung load catalog
+        document.getElementById('ucatalog').classList.remove('hidden');
+        loadCatalog();
+      } else {
+        // Belum ada API key, tampilkan modal
+        document.getElementById('catalogKeyModal').classList.remove('hidden');
+        document.getElementById('catalogApiKey').value = '';
+        document.getElementById('catalogKeyError').style.display = 'none';
+      }
+    }
+
+    async function verifyCatalogKey() {
+      const apiKey = document.getElementById('catalogApiKey').value.trim();
+      const errorDiv = document.getElementById('catalogKeyError');
+
+      if (!apiKey) {
+        errorDiv.innerText = 'API Key tidak boleh kosong';
+        errorDiv.style.display = 'block';
+        return;
+      }
+
+      // Verifikasi ke backend
+      const res = await fetch('/api/verify-user-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: apiKey })
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        // API key valid, simpan ke localStorage
+        localStorage.setItem('userCatalogApiKey', apiKey);
+        closeCatalogKeyModal();
+        document.getElementById('ucatalog').classList.remove('hidden');
+        loadCatalog();
+      } else {
+        // API key tidak valid
+        errorDiv.innerText = data.message || 'API Key tidak valid';
+        errorDiv.style.display = 'block';
+      }
+    }
+
+    function closeCatalogKeyModal() {
+      document.getElementById('catalogKeyModal').classList.add('hidden');
+    }
+
+    /* ===== API KEY ===== */
+    async function generateKey() {
+      const res = await fetch('/api/generate-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId })
+      });
+      const d = await res.json();
+      apiKeyBox.innerText = d.apiKey;
+    }
+
+    function copyKey() {
+      navigator.clipboard.writeText(apiKeyBox.innerText);
+    }
+
+    /* ===== CATALOG ===== */
+    async function loadCatalog() {
+      const res = await fetch('/api/brands');
+      const brands = await res.json();
+
+      console.log("BRANDS:", brands); // debugging
+
+      brandGrid.innerHTML = '';
+      parfumPanel.classList.add('hidden');
+
+      brands.forEach(b => {
+        const div = document.createElement('div');
+        div.className = 'brand-card';
+
+        const logo = brandLogos[b.name.trim()] || '';
+
+        div.innerHTML = `
+      <img src="${logo}" alt="${b.name}">
+      <strong>${b.name}</strong>
+    `;
+
+        div.onclick = () => {
+          location.href = `brand.html?id=${b.id}&name=${encodeURIComponent(b.name)}`;
+        };
+
+        brandGrid.appendChild(div);
+      });
+    }
+
+
+    /* ===== LOGOUT ===== */
+    function logout() {
+      localStorage.clear();
+      location = 'login.html';
+    }
+  </script>
+
+</body>
+
+</html>

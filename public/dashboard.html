@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Scentnesia Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <h1>Scentnesia</h1>
+
+      <div id="admin-menu">
+        <div class="nav-btn active" onclick="showAdmin('dashboard',this)">Dashboard</div>
+        <div class="nav-btn" onclick="showAdmin('apikey',this)">Generate API Key</div>
+        <div class="nav-btn" onclick="showAdmin('brands',this)">Brands</div>
+        <div class="nav-btn" onclick="showAdmin('parfums',this)">Parfums</div>
+        <div class="nav-btn" onclick="showAdmin('users',this)">Users</div>
+      </div>
+
+      <div class="nav-btn logout-btn" onclick="logout()">Logout</div>
+    </aside>
+
+    <main class="content">
+
+      <!-- ================= ADMIN UI ================= -->
+      <div id="adminUI">
+
+        <section id="dashboard" class="card card-wide">
+          <!-- Welcome Section -->
+          <div class="welcome-section">
+            <h2>Selamat Datang, Admin! 👋</h2>
+            <p class="welcome-text">Kelola sistem Scentnesia dengan mudah dan efisien</p>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-icon">👥</div>
+              <h3>Users</h3>
+              <span id="su">0</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">🏷️</div>
+              <h3>Brands</h3>
+              <span id="sb">0</span>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">🌸</div>
+              <h3>Parfums</h3>
+              <span id="sp">0</span>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="quick-actions-section">
+            <h3>Quick Actions</h3>
+            <div class="quick-actions-grid">
+              <div class="quick-action-card" onclick="showAdmin('brands',document.querySelectorAll('.nav-btn')[2])">
+                <div class="qa-icon">➕</div>
+                <h4>Tambah Brand</h4>
+                <p>Daftarkan brand parfum baru</p>
+              </div>
+              <div class="quick-action-card" onclick="showAdmin('parfums',document.querySelectorAll('.nav-btn')[3])">
+                <div class="qa-icon">✨</div>
+                <h4>Tambah Parfum</h4>
+                <p>Tambah produk parfum baru</p>
+              </div>
+              <div class="quick-action-card" onclick="showAdmin('users',document.querySelectorAll('.nav-btn')[4])">
+                <div class="qa-icon">👤</div>
+                <h4>Kelola Users</h4>
+                <p>Lihat dan kelola semua users</p>
+              </div>
+              <div class="quick-action-card" onclick="showAdmin('apikey',document.querySelectorAll('.nav-btn')[1])">
+                <div class="qa-icon">🔑</div>
+                <h4>Generate API Key</h4>
+                <p>Buat API key baru untuk akses</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- System Info -->
+          <div class="system-info">
+            <div class="info-item">
+              <span class="info-label">Status:</span>
+              <span class="info-value status-online">● Online</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Database:</span>
+              <span class="info-value">✓ Connected</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">Version:</span>
+              <span class="info-value">1.0.0</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="apikey" class="card card-wide hidden">
+          <h2>Generate API Key</h2>
+          <div class="api-key-row">
+            <div id="apiKeyBox">Belum ada</div>
+            <button class="btn-copy" onclick="copyKey()">📋</button>
+          </div>
+          <button class="btn-primary small" onclick="generateKey()">Generate</button>
+        </section>
+
+        <section id="brands" class="card card-wide hidden">
+          <h2>Brands</h2>
+          <button class="btn-primary full" onclick="openBrandModal()">Tambah Brand</button>
+          <div class="admin-list" id="brandList"></div>
+        </section>
+
+        <section id="parfums" class="card card-wide hidden">
+          <h2>Parfums</h2>
+
+          <div class="form-row" style="display:flex;gap:12px;margin-bottom:24px;">
+            <select class="nice-select" id="brandSelect" onchange="loadParfums()" style="flex:1;"></select>
+            <button class="btn-primary small" onclick="openParfumModal()">Tambah Parfum</button>
+          </div>
+
+          <div class="parfum-table-header"
+            style="display:grid;grid-template-columns:3fr 2fr 1.5fr 140px;gap:12px;padding:12px 14px;margin-bottom:10px;font-weight:600;color:#93c5fd;">
+            <div>Nama Parfum</div>
+            <div>Aroma</div>
+            <div>Harga</div>
+            <div style="text-align:center;">Aksi</div>
+          </div>
+
+          <div class="admin-list" id="parfumList"></div>
+        </section>
+
+        <section id="users" class="card card-wide hidden">
+          <h2>Users</h2>
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th style="text-align:center;width:100px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="userTable"></tbody>
+          </table>
+        </section>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+
+  <div id="brandModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Brand</h3>
+      <input id="brandName" placeholder="Brand Name">
+      <input id="brandApiKey" placeholder="API Key Admin">
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeBrandModal()">Batal</button>
+        <button class="btn-primary" onclick="saveBrand()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteBrandModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Hapus Brand</h3>
+      <input id="deleteBrandKey" placeholder="API Key Admin">
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeDeleteBrand()">Batal</button>
+        <button class="btn-primary" onclick="confirmDeleteBrand()">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="parfumModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Parfum</h3>
+      <input id="parfumName" placeholder="Name">
+      <input id="parfumAroma" placeholder="Aroma">
+      <input id="parfumPrice" placeholder="Price (contoh: 299000 atau 299.000)">
+      <textarea id="parfumDescription" placeholder="Description" rows="3"
+        style="width:100%;padding:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#fff;font-family:inherit;resize:vertical;"></textarea>
+      <input id="parfumApiKey" placeholder="API Key Admin">
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeParfumModal()">Batal</button>
+        <button class="btn-primary" onclick="saveParfum()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deleteParfumModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Hapus Parfum</h3>
+      <input id="deleteParfumKey" placeholder="API Key Admin">
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeDeleteParfum()">Batal</button>
+        <button class="btn-primary" onclick="confirmDeleteParfum()">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete User Modal -->
+  <div id="deleteUserModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Hapus User</h3>
+      <p style="margin:16px 0;color:#94a3b8;">Yakin ingin menghapus user <strong id="deleteUserName"
+          style="color:#e5e7eb;"></strong>?</p>
+      <input id="deleteUserKey" placeholder="API Key Admin" type="password">
+      <div id="deleteUserError" style="color:#ef4444;margin-top:8px;font-size:14px;display:none;"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeDeleteUser()">Batal</button>
+        <button class="btn-primary" id="confirmDeleteUserBtn" onclick="confirmDeleteUser()">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const role = localStorage.getItem("role");
+    const userId = localStorage.getItem("userId");
+    if (role !== "admin") location = "login.html";
+
+    let editBrandId = null, deleteBrandId = null, editParfumId = null, deleteParfumId = null;
+
+    function showAdmin(id, btn) {
+      document.querySelectorAll('#adminUI section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll('#admin-menu .nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (id === 'dashboard') loadStats();
+      if (id === 'brands') loadBrands();
+      if (id === 'parfums') loadBrandOptions();
+      if (id === 'users') loadUsers();
+    }
+
+    function logout() { localStorage.clear(); location = "login.html"; }
+
+    /* ===== API ===== */
+
+    async function generateKey() {
+      const r = await fetch('/api/generate-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId }) });
+      const d = await r.json();
+      apiKeyBox.innerText = d.apiKey;
+    }
+    function copyKey() { navigator.clipboard.writeText(apiKeyBox.innerText); }
+
+    async function loadStats() {
+      const d = await (await fetch('/api/admin/stats')).json();
+      su.innerText = d.users; sb.innerText = d.brands; sp.innerText = d.parfums;
+    }
+
+    /* ===== BRANDS ===== */
+
+    async function loadBrands() {
+      const data = await (await fetch('/api/brands')).json();
+      brandList.innerHTML = '';
+      data.forEach(b => {
+        const row = document.createElement('div');
+        row.className = 'brand-row';
+        row.innerHTML = `
+      <div class="brand-name">${b.name}</div>
+      <div class="brand-actions">
+        <button class="btn-edit" onclick="editBrand(${b.id},'${b.name}')">Edit</button>
+        <button class="btn-delete" onclick="askDeleteBrand(${b.id})">Hapus</button>
+      </div>`;
+        brandList.appendChild(row);
+      });
+    }
+
+    function openBrandModal() { editBrandId = null; brandName.value = ''; brandApiKey.value = ''; brandModal.classList.remove('hidden'); }
+    function closeBrandModal() { brandModal.classList.add('hidden'); }
+
+    function editBrand(id, name) { editBrandId = id; brandName.value = name; brandApiKey.value = ''; brandModal.classList.remove('hidden'); }
+
+    async function saveBrand() {
+      const payload = { name: brandName.value, api_key: brandApiKey.value };
+      const url = editBrandId ? `/api/admin/brands/${editBrandId}` : '/api/admin/brands';
+      await fetch(url, { method: editBrandId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      closeBrandModal(); loadBrands();
+    }
+
+    function askDeleteBrand(id) { deleteBrandId = id; deleteBrandKey.value = ''; deleteBrandModal.classList.remove('hidden'); }
+    function closeDeleteBrand() { deleteBrandModal.classList.add('hidden'); }
+
+    async function confirmDeleteBrand() {
+      await fetch(`/api/admin/brands/${deleteBrandId}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ api_key: deleteBrandKey.value }) });
+      closeDeleteBrand(); loadBrands();
+    }
+
+    /* ===== PARFUM ===== */
+
+    async function loadBrandOptions() {
+      const b = await (await fetch('/api/brands')).json();
+      brandSelect.innerHTML = b.map(x => `<option value="${x.id}">${x.name}</option>`).join('');
+      loadParfums();
+    }
+
+    async function loadParfums() {
+      const d = await (await fetch(`/api/brands/${brandSelect.value}/parfums`)).json();
+      parfumList.innerHTML = '';
+      d.forEach(p => {
+        const r = document.createElement('div');
+        r.className = 'brand-row';
+        r.style.cssText = 'display:grid;grid-template-columns:3fr 2fr 1.5fr 140px;gap:12px;align-items:center;';
+
+        // Format price dengan pemisah ribuan
+        const priceDisplay = p.price ? 'Rp ' + Number(p.price).toLocaleString('id-ID') : 'null';
+        const priceValue = p.price || 0;
+
+        // Escape string untuk onclick - ganti single quote dengan &#39; dan escape backslash
+        const escapeName = (p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const escapeAroma = (p.aroma || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+        r.innerHTML = `
+      <div class="brand-name" style="flex:none;">${p.name}</div>
+      <div style="padding:12px 14px;background:rgba(255,255,255,.05);border-radius:10px;">${p.aroma}</div>
+      <div style="padding:12px 14px;background:rgba(255,255,255,.05);border-radius:10px;">${priceDisplay}</div>
+      <div class="brand-actions" style="justify-content:center;">
+        <button class="btn-edit" onclick="editParfum(${p.id},'${escapeName}','${escapeAroma}',${priceValue})">Edit</button>
+        <button class="btn-delete" onclick="deleteParfum(${p.id})">Hapus</button>
+      </div>`;
+        parfumList.appendChild(r);
+      });
+    }
+
+    function openParfumModal() { editParfumId = null; parfumName.value = ''; parfumAroma.value = ''; parfumPrice.value = ''; parfumDescription.value = ''; parfumApiKey.value = ''; parfumModal.classList.remove('hidden'); }
+    function closeParfumModal() { parfumModal.classList.add('hidden'); }
+
+    function editParfum(i, n, a, p) { editParfumId = i; parfumName.value = n; parfumAroma.value = a; parfumPrice.value = p; parfumDescription.value = ''; parfumApiKey.value = ''; parfumModal.classList.remove('hidden'); }
+
+    async function saveParfum() {
+      // Hapus titik dari price untuk format Indonesia (299.000 -> 299000)
+      let priceValue = parfumPrice.value.replace(/\./g, '');
+
+      const payload = { name: parfumName.value, aroma: parfumAroma.value, price: priceValue, description: parfumDescription.value, brand_id: brandSelect.value, api_key: parfumApiKey.value };
+      const url = editParfumId ? `/api/admin/parfums/${editParfumId}` : '/api/admin/parfums';
+      await fetch(url, { method: editParfumId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      closeParfumModal(); loadParfums();
+    }
+
+    async function deleteParfum(id) {
+      deleteParfumId = id;
+      deleteParfumKey.value = '';
+      deleteParfumModal.classList.remove('hidden');
+    }
+
+    function closeDeleteParfum() {
+      deleteParfumModal.classList.add('hidden');
+    }
+
+    async function confirmDeleteParfum() {
+      await fetch(`/api/admin/parfums/${deleteParfumId}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ api_key: deleteParfumKey.value }) });
+      closeDeleteParfum();
+      loadParfums();
+    }
+
+    /* ===== USERS ===== */
+
+    async function loadUsers() {
+      const d = await (await fetch('/api/admin/users')).json();
+      userTable.innerHTML = d.map(u => `
+        <tr>
+          <td>${u.name}</td>
+          <td>${u.email}</td>
+          <td>${u.role}</td>
+          <td style="text-align:center;">
+            <button class="btn-delete" style="padding:6px 12px;font-size:13px;" onclick="askDeleteUser(${u.id},'${u.name.replace(/'/g, "\\'")}')">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    let deleteUserId = null;
+
+    function askDeleteUser(id, name) {
+      deleteUserId = id;
+      document.getElementById('deleteUserName').innerText = name;
+      document.getElementById('deleteUserKey').value = '';
+      document.getElementById('deleteUserError').style.display = 'none';
+      document.getElementById('deleteUserModal').classList.remove('hidden');
+    }
+
+    function closeDeleteUser() {
+      document.getElementById('deleteUserModal').classList.add('hidden');
+    }
+
+    async function confirmDeleteUser() {
+      const apiKey = document.getElementById('deleteUserKey').value.trim();
+      const errorDiv = document.getElementById('deleteUserError');
+      const confirmBtn = document.getElementById('confirmDeleteUserBtn');
+
+      if (!apiKey) {
+        errorDiv.innerText = 'API Key wajib diisi';
+        errorDiv.style.display = 'block';
+        return;
+      }
+
+      // Disable button & show loading
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = 'Loading<span class="loading-spinner"></span>';
+
+      try {
+        const res = await fetch(`/api/admin/users/${deleteUserId}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ api_key: apiKey })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          closeDeleteUser();
+          loadUsers();
+          loadStats(); // Refresh stats
+        } else {
+          errorDiv.innerText = data.message || 'API Key tidak valid';
+          errorDiv.style.display = 'block';
+          confirmBtn.disabled = false;
+          confirmBtn.innerHTML = 'Hapus';
+        }
+      } catch (err) {
+        errorDiv.innerText = 'Terjadi kesalahan. Silakan coba lagi.';
+        errorDiv.style.display = 'block';
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = 'Hapus';
+      }
+    }
+
+    loadStats();
+  </script>
+
+</body>
+
+</html>

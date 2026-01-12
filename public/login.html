@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Scentnesia • Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="container">
+    <div class="auth-box">
+
+      <h2>Login</h2>
+
+      <div id="errorMessage" class="error-message"></div>
+
+      <input id="email" placeholder="Email" type="email">
+      <input id="password" type="password" placeholder="Password">
+
+      <button id="loginBtn" onclick="login()">Login</button>
+
+      <p class="link-text">
+        Belum punya akun? <a href="register.html">Register</a>
+      </p>
+
+    </div>
+  </div>
+
+  <script>
+    async function login() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const errorMessage = document.getElementById('errorMessage');
+      const loginBtn = document.getElementById('loginBtn');
+
+      // Validasi
+      if (!email || !password) {
+        errorMessage.innerText = 'Email dan password wajib diisi';
+        errorMessage.style.display = 'block';
+        return;
+      }
+
+      // Hide error & show loading
+      errorMessage.style.display = 'none';
+      loginBtn.disabled = true;
+      loginBtn.innerHTML = 'Loading<span class="loading-spinner"></span>';
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          localStorage.setItem('userId', data.user.id);
+          localStorage.setItem('name', data.user.name);
+          localStorage.setItem('role', data.user.role);
+          localStorage.setItem('api_key', data.user.api_key || '');
+
+          if (data.user.role === 'admin') {
+            location.href = 'dashboard.html';
+          } else {
+            location.href = 'user-dashboard.html';
+          }
+
+        } else {
+          errorMessage.innerText = data.message || 'Email atau password salah';
+          errorMessage.style.display = 'block';
+          loginBtn.disabled = false;
+          loginBtn.innerHTML = 'Login';
+        }
+      } catch (err) {
+        errorMessage.innerText = 'Terjadi kesalahan. Silakan coba lagi.';
+        errorMessage.style.display = 'block';
+        loginBtn.disabled = false;
+        loginBtn.innerHTML = 'Login';
+      }
+    }
+
+    // Enter key support
+    document.addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') {
+        login();
+      }
+    });
+  </script>
+
+
+</body>
+
+</html>

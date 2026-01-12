@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Parfum Brand • Scentnesia</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <h1>Scentnesia</h1>
+      <div class="nav-btn active">Catalog Parfum</div>
+      <div class="nav-btn logout-btn" onclick="back()">Kembali</div>
+    </aside>
+
+    <main class="content">
+
+      <section class="card">
+        <h2>Daftar Parfum</h2>
+
+        <table class="user-table">
+          <thead>
+            <tr>
+              <th>Nama Parfum</th>
+              <th>Aroma</th>
+              <th>Harga</th>
+            </tr>
+          </thead>
+          <tbody id="list"></tbody>
+        </table>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const id = new URLSearchParams(location.search).get('id');
+    const brandName = new URLSearchParams(location.search).get('name');
+
+    // Set title jika ada nama brand
+    if (brandName) {
+      document.querySelector('h2').innerText = `Parfum ${decodeURIComponent(brandName)}`;
+    }
+
+    fetch(`/api/brands/${id}/parfums`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.length === 0) {
+          // Empty state
+          list.innerHTML = `
+        <tr>
+          <td colspan="3">
+            <div class="empty-state">
+              <div class="empty-state-icon">🌸</div>
+              <h3>Belum Ada Parfum</h3>
+              <p>Brand ini belum memiliki parfum yang terdaftar</p>
+            </div>
+          </td>
+        </tr>
+      `;
+        } else {
+          list.innerHTML = data.map(p => {
+            // Format harga dengan pemisah ribuan
+            const formattedPrice = p.price ? 'Rp ' + Number(p.price).toLocaleString('id-ID') : '-';
+
+            return `
+          <tr>
+            <td>${p.name}</td>
+            <td>${p.aroma}</td>
+            <td>${formattedPrice}</td>
+          </tr>
+        `;
+          }).join('');
+        }
+      })
+      .catch(err => {
+        list.innerHTML = `
+      <tr>
+        <td colspan="3">
+          <div class="empty-state">
+            <div class="empty-state-icon">⚠️</div>
+            <h3>Terjadi Kesalahan</h3>
+            <p>Gagal memuat data parfum</p>
+          </div>
+        </td>
+      </tr>
+    `;
+      });
+
+    function back() {
+      location.href = 'user-dashboard.html';
+    }
+  </script>
+
+</body>
+
+</html>

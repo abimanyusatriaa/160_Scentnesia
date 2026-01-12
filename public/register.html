@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Scentnesia • Register</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="container">
+    <div class="auth-box">
+
+      <h2>Register</h2>
+
+      <div id="errorMessage" class="error-message"></div>
+
+      <input id="name" placeholder="Nama Lengkap">
+      <input id="email" placeholder="Email">
+      <input id="password" type="password" placeholder="Password">
+
+      <select id="role">
+        <option value="user">User</option>
+        <option value="admin">Admin</option>
+      </select>
+
+      <button id="registerBtn" onclick="register()">Register</button>
+
+      <p class="link-text">
+        Sudah punya akun? <a href="login.html">Login</a>
+      </p>
+
+    </div>
+  </div>
+
+  <script>
+    async function register() {
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const role = document.getElementById('role').value;
+      const errorMessage = document.getElementById('errorMessage');
+      const registerBtn = document.getElementById('registerBtn');
+
+      // Validasi
+      if (!name || !email || !password) {
+        errorMessage.innerText = 'Semua field wajib diisi';
+        errorMessage.style.display = 'block';
+        return;
+      }
+
+      if (password.length < 6) {
+        errorMessage.innerText = 'Password minimal 6 karakter';
+        errorMessage.style.display = 'block';
+        return;
+      }
+
+      // Hide error & show loading
+      errorMessage.style.display = 'none';
+      registerBtn.disabled = true;
+      registerBtn.innerHTML = 'Loading<span class="loading-spinner"></span>';
+
+      const parts = name.split(' ');
+      const first_name = parts[0];
+      const last_name = parts.slice(1).join(' ') || '-';
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ first_name, last_name, email, password, role })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          // Success message
+          errorMessage.style.background = 'rgba(34,197,94,.15)';
+          errorMessage.style.borderColor = 'rgba(34,197,94,.3)';
+          errorMessage.style.color = '#86efac';
+          errorMessage.innerText = '✓ Registrasi berhasil! Redirecting...';
+          errorMessage.style.display = 'block';
+
+          setTimeout(() => {
+            location.href = 'login.html';
+          }, 1500);
+        } else {
+          errorMessage.innerText = data.message || 'Registrasi gagal. Email mungkin sudah terdaftar.';
+          errorMessage.style.display = 'block';
+          registerBtn.disabled = false;
+          registerBtn.innerHTML = 'Register';
+        }
+      } catch (err) {
+        errorMessage.innerText = 'Terjadi kesalahan. Silakan coba lagi.';
+        errorMessage.style.display = 'block';
+        registerBtn.disabled = false;
+        registerBtn.innerHTML = 'Register';
+      }
+    }
+
+    // Enter key support
+    document.addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') {
+        register();
+      }
+    });
+  </script>
+
+</body>
+
+</html>
